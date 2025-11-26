@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFacebookF, faGoogle, faLinkedinIn, faGithub } from '@fortawesome/free-brands-svg-icons';
+import axios from "axios";
+
+
 
 export default function LoginRegister({ onBackToHome, onLoginSuccess }) {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -36,200 +39,113 @@ export default function LoginRegister({ onBackToHome, onLoginSuccess }) {
     return regex.test(email);
   };
 
-  const handleSignIn = () => {
-    const errors = {};
-    
-    if (!signInData.username.trim()) {
-      errors.username = 'Please enter username';
-    }
-    
-    if (!signInData.password) {
-      errors.password = 'Please enter password';
-    }
-    
-    setSignInErrors(errors);
-    
-    if (Object.keys(errors).length === 0) {
-      // Lấy danh sách users từ localStorage
-      const storedUsers = localStorage.getItem('users');
-      let users = [];
-      
-      if (storedUsers) {
-        try {
-          users = JSON.parse(storedUsers);
-        } catch (e) {
-          console.error('Error parsing users from localStorage:', e);
-        }
-      }
-      
-      // Mock users (fallback nếu localStorage trống)
-      const mockUsers = [
-        { username: 'thinh', password: '123456', email: 'thinh@gmail.com' }
-      ];
-      
-      // Combine cả localStorage users và mock users
-      const allUsers = [...users, ...mockUsers];
-      
-      // Tìm user
-      const user = allUsers.find(
-        u => u.username === signInData.username && u.password === signInData.password
-      );
-      
-      if (user) {
-        console.log('Sign In Success:', user);
-        
-        // Lưu thông tin user đang đăng nhập vào localStorage
-        localStorage.setItem('currentUser', JSON.stringify({
-          username: user.username,
-          email: user.email,
-          loginTime: new Date().toISOString()
-        }));
-        
-        if (onLoginSuccess) {
-          onLoginSuccess();
-        }
-      } else {
-        setSignInErrors({
-          username: 'Invalid username or password',
-          password: 'Invalid username or password'
-        });
-      }
-    }
-  };
 
-  const handleSignUp = () => {
-    const errors = {};
-    
-    if (!signUpData.username.trim()) {
-      errors.username = 'Please enter username';
-    } else if (signUpData.username.length < 3) {
-      errors.username = 'Username must be at least 3 characters';
-    }
-    
-    if (!signUpData.email.trim()) {
-      errors.email = 'Please enter email';
-    } else if (!validateEmail(signUpData.email)) {
-      errors.email = 'Please enter a valid email';
-    }
-    
-    if (!signUpData.password) {
-      errors.password = 'Please enter password';
-    } else if (signUpData.password.length < 6) {
-      errors.password = 'Password must be at least 6 characters';
-    }
-    
-    if (!signUpData.confirmPassword) {
-      errors.confirmPassword = 'Please confirm password';
-    } else if (signUpData.password !== signUpData.confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
-    }
-    
-    setSignUpErrors(errors);
-    
-    if (Object.keys(errors).length === 0) {
-      // Lấy danh sách users hiện tại từ localStorage
-      const storedUsers = localStorage.getItem('users');
-      let users = [];
-      
-      if (storedUsers) {
-        try {
-          users = JSON.parse(storedUsers);
-        } catch (e) {
-          console.error('Error parsing users from localStorage:', e);
-        }
-      }
-      
-      // Kiểm tra username hoặc email đã tồn tại chưa
-      const usernameExists = users.some(u => u.username === signUpData.username);
-      const emailExists = users.some(u => u.email === signUpData.email);
-      
-      if (usernameExists) {
-        setSignUpErrors({ username: 'Username already exists' });
-        return;
-      }
-      
-      if (emailExists) {
-        setSignUpErrors({ email: 'Email already exists' });
-        return;
-      }
-      
-      // Tạo user mới
-      const newUser = {
-        id: Date.now(),
-        username: signUpData.username,
-        email: signUpData.email,
-        password: signUpData.password,
-        createdAt: new Date().toISOString()
-      };
-      
-      // Thêm user mới vào danh sách
-      users.push(newUser);
-      
-      // Lưu lại vào localStorage
-      localStorage.setItem('users', JSON.stringify(users));
-      
-      console.log('Sign Up Success:', newUser);
-      console.log('All users in localStorage:', users);
-      
-      // Hiện modal thành công
-      setSuccessMessage('Account created successfully!');
-      
-      // Reset form
-      setSignUpData({
-        username: '',
-        email: '',
-        password: '',
-        confirmPassword: ''
-      });
-    }
-  };
+const handleSignIn = async () => {
+  const errors = {};
 
-  const handleForgotPassword = () => {
-    const errors = {};
-    
-    if (!forgotPasswordData.email.trim()) {
-      errors.email = 'Please enter your email';
-    } else if (!validateEmail(forgotPasswordData.email)) {
-      errors.email = 'Please enter a valid email';
+  if (!signInData.username.trim()) {
+    errors.username = "Please enter email";
+  }
+
+  if (!signInData.password) {
+    errors.password = "Please enter password";
+  }
+
+  setSignInErrors(errors);
+  if (Object.keys(errors).length > 0) return;
+
+  try {
+    const res = await axios.post("http://localhost:3000/auth/login", {
+      username: signInData.username, // backend login dùng email
+      password: signInData.password,
+    });
+
+    // Lưu token + user
+    localStorage.setItem("token", res.data.token);
+    localStorage.setItem("currentUser", JSON.stringify(res.data.user));
+
+    console.log("Login success:", res.data.user);
+
+    if (onLoginSuccess) onLoginSuccess(); // cập nhật UI
+  } catch (err) {
+    console.error("Login error:", err);
+    setSignInErrors({
+      username: "Invalid email or password",
+      password: "Invalid email or password",
+    });
+  }
+};
+
+
+const handleSignUp = async () => {
+  const errors = {};
+
+  if (!signUpData.username.trim()) errors.username = "Please enter username";
+  if (!signUpData.email.trim()) errors.email = "Please enter email";
+  if (!signUpData.password) errors.password = "Please enter password";
+  if (signUpData.password !== signUpData.confirmPassword)
+    errors.confirmPassword = "Passwords do not match";
+
+  setSignUpErrors(errors);
+  if (Object.keys(errors).length > 0) return;
+
+  try {
+    const res = await axios.post("http://localhost:3000/auth/register", {
+      username: signUpData.username,
+      email: signUpData.email,
+      password: signUpData.password,
+    });
+
+    console.log("Register success:", res.data);
+    setSuccessMessage("Account created successfully!");
+
+    // Reset form
+    setSignUpData({ username: "", email: "", password: "", confirmPassword: "" });
+  } catch (err) {
+    console.error("Register error:", err);
+    if (err.response?.data?.message.includes("Email")) {
+      setSignUpErrors({ email: err.response.data.message });
+    } else if (err.response?.data?.message.includes("Username")) {
+      setSignUpErrors({ username: err.response.data.message });
     }
-    
-    setForgotPasswordErrors(errors);
-    
-    if (Object.keys(errors).length === 0) {
-      // Lấy danh sách users từ localStorage
-      const storedUsers = localStorage.getItem('users');
-      let users = [];
-      
-      if (storedUsers) {
-        try {
-          users = JSON.parse(storedUsers);
-        } catch (e) {
-          console.error('Error parsing users from localStorage:', e);
-        }
-      }
-      
-      // Mock users
-      const mockUsers = [
-        { username: 'thinh', password: '123456', email: 'thinh@gmail.com' }
-      ];
-      
-      const allUsers = [...users, ...mockUsers];
-      
-      // Kiểm tra email có tồn tại không
-      const user = allUsers.find(u => u.email === forgotPasswordData.email);
-      
-      if (user) {
-        console.log('Password reset request for:', user.email);
-        // Hiện modal thành công
-        setResetMessage(`Password reset link has been sent to ${forgotPasswordData.email}`);
-        
-        // Reset form
-        setForgotPasswordData({ email: '' });
-      } else {
-        setForgotPasswordErrors({ email: 'Email not found in our system' });
-      }
+  }
+};
+
+
+
+  const handleForgotPassword = async () => {
+  const errors = {};
+
+  if (!forgotPasswordData.email.trim()) {
+    errors.email = "Please enter your email";
+  } else if (!validateEmail(forgotPasswordData.email)) {
+    errors.email = "Please enter a valid email";
+  }
+
+  setForgotPasswordErrors(errors);
+  if (Object.keys(errors).length > 0) return;
+
+  try {
+    const res = await axios.post("http://localhost:3000/auth/forgot-password", {
+      email: forgotPasswordData.email,
+    });
+
+    // Hiển thị thông báo thành công từ backend
+    setResetMessage(res.data.message);
+
+    // Reset form
+    setForgotPasswordData({ email: "" });
+  } catch (err) {
+    console.error("Forgot password error:", err);
+
+    if (err.response?.data?.message) {
+      setForgotPasswordErrors({ email: err.response.data.message });
+    } else {
+      setForgotPasswordErrors({ email: "Server error. Try again later." });
     }
-  };
+  }
+};
+
 
   return (
     <div className="min-h-screen flex items-center justify-center relative" style={{ backgroundColor: '#00343d' }}>

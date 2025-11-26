@@ -1,15 +1,17 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const User = require('../models/User');
-const app = express();
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const authRoutes = require("../routes/auth"); // đường dẫn đúng từ server.js
 
+const app = express();
 const port = 3000;
 
-// middlewares
+// Middleware
+app.use(cors());
 app.use(express.json());
 
 // MongoDB URI
-const uri = 'mongodb+srv://duyminh111:09032002@cluster0.qg7vz.mongodb.net/Enamecard';
+const uri = "mongodb+srv://duyminh111:09032002@cluster0.qg7vz.mongodb.net/Enamecard";
 
 // Connect DB
 async function connectDB() {
@@ -21,27 +23,17 @@ async function connectDB() {
     process.exit(1);
   }
 }
-
 connectDB();
 
+// Routes
+app.use("/auth", authRoutes);
+
 // Test route
-app.get('/', (req, res) => {
+app.get("/", (req, res) => {
   res.send("Server đang chạy và đã kết nối MongoDB!");
 });
 
+// Start server
 app.listen(port, () => {
-    console.log(`🚀 Server running at http://localhost:${port}`);
+  console.log(`🚀 Server running at http://localhost:${port}`);
 });
-
-app.get('/users', async (req, res) => {
-    try {
-        const users = await User.find(); // Lấy tất cả user
-
-        res.json(users);
-
-    } catch (error) {
-        console.error("Error fetching users:", error);
-        res.status(500).json({ message: "Server error" });
-    }
-});
-

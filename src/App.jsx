@@ -6,17 +6,26 @@ import PersonalDashboard from './PersonalDashboard';
 import CardEditorCustomize from './CardEditorCustomize';
 import PublicCardView from './PublicCardView';
 import PricingPage from './PricingPage';
+import ResetPassword from './ResetPassword';
 
 function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [sharedCardId, setSharedCardId] = useState(null);
+  const [resetToken, setResetToken] = useState(null);
 
   // Check URL on mount for shared card links
   useEffect(() => {
-    const path = window.location.pathname;
-    
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+
+    if (window.location.pathname === "/reset-password" && token) {
+      setResetToken(token);
+      setCurrentPage("resetPassword"); // đổi page sang reset password
+    }
+
     // Check if URL is /card/:id
+    const path = window.location.pathname;
     if (path.startsWith('/card/')) {
       const cardId = path.split('/card/')[1];
       if (cardId) {
@@ -72,6 +81,10 @@ function App() {
   // Routing logic
   if (currentPage === 'login') {
     return <LoginRegister onBackToHome={handleBackToHome} onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  if (currentPage === "resetPassword" && resetToken) {
+  return <ResetPassword token={resetToken} onBackToHome={handleBackToHome} />;
   }
 
   if (currentPage === 'pricing') {
